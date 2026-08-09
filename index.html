@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e21">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="寶可夢猜謎">
+<meta name="format-detection" content="telephone=no">
+<title>這是誰？寶可夢剪影猜謎</title>
+<meta name="description" content="寶可夢猜謎：2D 剪影、3D 動畫剪影與叫聲五種模式，可依世代篩選並查看完整圖鑑，資料即時取自 PokéAPI。">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+<link rel="dns-prefetch" href="https://pokeapi.co">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#0a0e21; --bg-deep:#050714;
+  --panel:#141a38; --panel-2:#1a2145; --line:#262f5c;
+  --gold:#ffd54a; --gold-soft:rgba(255,213,74,.26);
+  --cyan:#4fd8c4; --coral:#ff6b4a;
+  --text:#eef0fb; --muted:#8b93b8;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --pixel:'Press Start 2P',monospace;
+  --body:'Rubik','Noto Sans TC',system-ui,-apple-system,'PingFang TC','Microsoft JhengHei',sans-serif;
+  --r-lg:22px; --r-md:14px; --r-sm:9px;
+  --app-w:430px; --stage-cap:none;
+}
+*{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;}
+html,body{margin:0;padding:0;}
+body{
+  min-height:100svh;
+  background:radial-gradient(ellipse at 50% -8%,#1a2350 0%,var(--bg) 55%),var(--bg-deep);
+  background-attachment:fixed;
+  color:var(--text); font-family:var(--body);
+  display:flex; justify-content:center;
+  padding:calc(14px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));
+  -webkit-tap-highlight-color:transparent; overscroll-behavior-y:contain;
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important;}
+}
+.app{width:100%;max-width:var(--app-w);display:flex;flex-direction:column;gap:14px;}
+
+/* header */
+header{text-align:center;padding:2px 0 0;}
+h1{font-family:var(--pixel);font-size:clamp(14px,4.4vw,19px);line-height:1.65;margin:0 0 9px;color:var(--gold);text-shadow:0 0 16px rgba(255,213,74,.35);}
+.subtitle{font-size:12.5px;color:var(--muted);letter-spacing:.6px;}
+.hud{margin-top:9px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;}
+.hud span{background:rgba(20,26,56,.75);border:1px solid var(--line);padding:4px 10px;border-radius:999px;color:var(--cyan);}
+.hud span b{color:var(--text);font-weight:700;}
+
+/* control panels */
+.controls{display:flex;flex-direction:column;gap:12px;}
+details.pnl{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;}
+details.pnl>summary{list-style:none;cursor:pointer;padding:13px 15px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;}
+details.pnl>summary::-webkit-details-marker{display:none;}
+summary .chev{color:var(--muted);font-size:11px;transition:transform .25s ease;margin-left:2px;}
+details[open]>summary .chev{transform:rotate(180deg);}
+summary .badge{margin-left:auto;font-family:var(--mono);font-size:11px;font-weight:700;color:#04211c;background:var(--cyan);padding:3px 9px;border-radius:999px;white-space:nowrap;}
+summary .badge.mode{background:var(--gold);color:#1c1401;font-family:var(--body);}
+.pnl-body{padding:4px 11px 12px;border-top:1px solid var(--line);}
+.hint{font-size:11.5px;color:var(--muted);padding:9px 7px 2px;line-height:1.65;}
+
+.opt{display:flex;align-items:flex-start;gap:11px;padding:9px 7px;border-radius:var(--r-sm);}
+.opt.master{font-weight:700;border-bottom:1px dashed var(--line);margin-bottom:3px;padding-bottom:12px;align-items:center;}
+.opt input{
+  appearance:none;-webkit-appearance:none;width:22px;height:22px;min-width:22px;
+  border:2px solid #3a437a;background:#0f1430;position:relative;cursor:pointer;margin-top:1px;
+  transition:background .15s ease,border-color .15s ease;
+}
+.opt input[type=checkbox]{border-radius:7px;}
+.opt input[type=radio]{border-radius:50%;}
+.opt input:checked{background:var(--cyan);border-color:var(--cyan);}
+.opt input[type=checkbox]:checked::after{content:"";position:absolute;left:6px;top:2px;width:6px;height:11px;border:solid #0a0e21;border-width:0 3px 3px 0;transform:rotate(40deg);}
+.opt input[type=radio]:checked{background:var(--gold);border-color:var(--gold);}
+.opt input[type=radio]:checked::after{content:"";position:absolute;inset:4px;border-radius:50%;background:#1c1401;}
+.opt input:indeterminate{background:#3a437a;border-color:#3a437a;}
+.opt input:indeterminate::after{content:"";position:absolute;left:4px;top:9px;width:10px;height:2px;background:var(--text);}
+.opt input:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+.opt label{font-size:13.5px;cursor:pointer;display:flex;flex-direction:column;gap:3px;flex:1;line-height:1.35;}
+.opt label .sub{font-size:11px;color:var(--muted);line-height:1.5;}
+.opt label .range{font-family:var(--mono);font-size:10.5px;color:var(--muted);}
+.opt .num{font-family:var(--mono);font-size:11px;color:var(--gold);margin-right:-4px;}
+
+/* layout */
+.main-grid{display:flex;flex-direction:column;gap:14px;}
+.side-col{display:flex;flex-direction:column;gap:12px;}
+
+/* stage */
+.stage{
+  position:relative;border-radius:var(--r-lg);
+  background:radial-gradient(circle at 50% 44%,#232c58 0%,#0d1130 70%);
+  border:1px solid var(--line);aspect-ratio:1/1;max-height:var(--stage-cap);
+  margin-inline:auto;width:100%;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:inset 0 0 70px rgba(0,0,0,.6);touch-action:manipulation;cursor:pointer;
+}
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(255,255,255,.022) 0 1px,transparent 1px 3px);}
+.ball{position:absolute;width:82%;aspect-ratio:1;color:#6b79cf;opacity:.24;animation:spin 90s linear infinite;transition:opacity .4s ease,width .4s ease;}
+.ball .ball-top{fill:var(--coral);opacity:.42;}
+.ball .ball-bottom{fill:transparent;}
+.ball .ball-btn{fill:#0d1130;}
+.stage.audio-only .ball{width:58%;opacity:1;color:#0b0f22;animation:bob 3.6s ease-in-out infinite;filter:drop-shadow(0 10px 26px rgba(0,0,0,.55));}
+.stage.audio-only .ball .ball-top{fill:#ef4b39;opacity:1;}
+.stage.audio-only .ball .ball-bottom{fill:#f1f3fb;}
+.stage.audio-only .ball .ball-btn{fill:#f1f3fb;}
+.stage.audio-only.pulsing .ball{animation:bob 3.6s ease-in-out infinite,thump .6s ease;}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(-11px);}}
+@keyframes thump{0%{filter:none;}32%{filter:drop-shadow(0 0 28px var(--gold)) brightness(1.2);}100%{filter:none;}}
+.glow{position:absolute;width:72%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--gold-soft) 0%,transparent 72%);}
+.dex-readout{position:absolute;top:12px;left:13px;z-index:4;font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:1px;color:var(--cyan);background:rgba(6,9,25,.65);border:1px solid var(--line);padding:4px 10px;border-radius:999px;backdrop-filter:blur(4px);}
+.tap-hint{
+  position:absolute;bottom:12px;left:50%;transform:translateX(-50%);z-index:4;
+  font-size:11.5px;color:var(--muted);background:rgba(6,9,25,.7);border:1px solid var(--line);
+  padding:5px 13px;border-radius:999px;backdrop-filter:blur(4px);display:none;white-space:nowrap;
+}
+.tap-hint.show{display:block;}
+.poke-img{
+  position:relative;z-index:2;width:66%;max-width:320px;
+  filter:brightness(0) drop-shadow(0 0 10px rgba(0,0,0,.55));
+  transition:filter .55s ease;animation:float 4.4s ease-in-out infinite;opacity:0;
+}
+.poke-img.ready{opacity:1;}
+.poke-img.hidden{display:none;}
+.poke-img.anim{width:auto;height:54%;max-height:54%;max-width:80%;image-rendering:pixelated;animation:none;}
+.poke-img.revealed{filter:drop-shadow(0 6px 18px rgba(0,0,0,.45));animation:float 4.4s ease-in-out infinite,pop .5s ease;}
+.poke-img.anim.revealed{animation:pop .5s ease;}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-9px);}}
+@keyframes pop{0%{transform:scale(.93);}58%{transform:scale(1.05);}100%{transform:scale(1);}}
+.stage-state{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;padding:26px;font-size:13px;color:var(--muted);line-height:1.6;background:rgba(10,14,33,.55);}
+.stage-state.show{display:flex;}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--cyan);animation:rot .8s linear infinite;}
+@keyframes rot{to{transform:rotate(360deg);}}
+
+/* answer */
+.answer-panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:6px 15px;display:none;flex-direction:column;}
+.answer-panel.show{display:flex;animation:slidein .35s ease;}
+@keyframes slidein{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
+.arow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);}
+.arow:last-child{border-bottom:none;}
+.arow .k{color:var(--muted);font-size:12px;letter-spacing:.5px;white-space:nowrap;}
+.arow .v{font-weight:600;text-align:right;font-size:15px;}
+.arow .v.mono{font-family:var(--mono);color:var(--gold);}
+.arow .v.zh{font-size:19px;letter-spacing:1px;}
+
+/* buttons */
+.btn-row{display:flex;gap:9px;position:sticky;bottom:0;z-index:6;padding-bottom:2px;}
+.btn{flex:1;border:none;border-radius:var(--r-md);padding:15px 8px;font-family:var(--body);font-weight:700;font-size:14.5px;cursor:pointer;transition:transform .08s ease,opacity .15s ease;box-shadow:0 6px 20px rgba(5,7,20,.55);touch-action:manipulation;}
+.btn:active{transform:scale(.97);}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none;}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px;}
+.btn-answer{background:var(--coral);color:#1c0a05;flex:1.25;}
+.btn-detail{background:var(--panel-2);color:var(--text);border:1px solid var(--line);display:none;}
+.btn-detail.show{display:block;}
+.btn-next{background:var(--cyan);color:#04211c;}
+
+/* detail */
+.detail-panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:0 15px;max-height:0;overflow:hidden;opacity:0;transition:max-height .45s ease,opacity .3s ease,padding .3s ease;}
+.detail-panel.open{max-height:4200px;opacity:1;padding:16px 15px 18px;}
+.d-head{display:flex;align-items:center;gap:11px;margin-bottom:14px;}
+.d-head .thumb{width:52px;height:52px;object-fit:contain;flex-shrink:0;}
+.d-head .t{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.d-head .t .zh{font-size:18px;font-weight:700;}
+.d-head .t .en{font-size:12px;color:var(--muted);font-family:var(--mono);}
+.d-head .cry{margin-left:auto;background:var(--panel-2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--body);white-space:nowrap;}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px;}
+.chip{font-size:12.5px;font-weight:700;padding:5px 13px;border-radius:999px;color:#0b0e1c;letter-spacing:1px;}
+.d-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:16px;}
+.d-cell{background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;}
+.d-cell .k{font-size:10.5px;color:var(--muted);letter-spacing:.8px;margin-bottom:3px;}
+.d-cell .v{font-size:14.5px;font-weight:600;font-family:var(--mono);}
+.d-title{font-size:11px;color:var(--muted);letter-spacing:2px;border-bottom:1px solid var(--line);padding-bottom:7px;margin:0 0 12px;font-weight:600;}
+.abilities{display:flex;flex-direction:column;gap:8px;margin-bottom:18px;}
+.ability{background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;}
+.ability .n{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.ability .n .tag{font-size:10px;background:var(--gold);color:#1c1401;padding:2px 7px;border-radius:999px;font-weight:700;}
+.ability .d{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.6;}
+.stats{display:flex;flex-direction:column;gap:9px;margin-bottom:18px;}
+.stat{display:grid;grid-template-columns:58px 40px 1fr;align-items:center;gap:9px;}
+.stat .sn{font-size:12px;color:var(--muted);}
+.stat .sv{font-family:var(--mono);font-size:13px;font-weight:700;text-align:right;}
+.bar{height:8px;background:#0f1430;border-radius:999px;overflow:hidden;}
+.bar>i{display:block;height:100%;border-radius:999px;width:0;transition:width .7s cubic-bezier(.22,1,.36,1);}
+.stat.total .sn,.stat.total .sv{color:var(--gold);font-weight:700;}
+.flavor{font-size:13.5px;line-height:1.9;color:#c9cfec;background:var(--panel-2);border-left:3px solid var(--cyan);border-radius:0 var(--r-sm) var(--r-sm) 0;padding:12px 14px;}
+.flavor .src{display:block;margin-top:8px;font-size:10.5px;color:var(--muted);font-family:var(--mono);}
+.d-loading{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;padding:8px 0 4px;}
+
+footer{text-align:center;font-size:11px;color:var(--muted);line-height:1.9;padding-top:2px;}
+footer a{color:var(--cyan);text-decoration:none;}
+.env-tag{font-family:var(--mono);opacity:.7;}
+
+/* iPad / desktop */
+body.env-tablet,body.env-desktop{--app-w:940px;--stage-cap:460px;}
+body.env-tablet .controls,body.env-desktop .controls{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;}
+body.env-tablet .main-grid,body.env-desktop .main-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:20px;align-items:start;}
+body.env-tablet .side-col,body.env-desktop .side-col{position:sticky;top:14px;}
+body.env-tablet .btn-row,body.env-desktop .btn-row{position:static;}
+body.env-tablet h1,body.env-desktop h1{font-size:24px;}
+body.env-tablet .subtitle,body.env-desktop .subtitle{font-size:14px;}
+body.env-tablet .btn,body.env-desktop .btn{font-size:16px;padding:17px 10px;}
+body.env-tablet .arow .v.zh,body.env-desktop .arow .v.zh{font-size:22px;}
+body.env-tablet .d-grid,body.env-desktop .d-grid{grid-template-columns:repeat(4,1fr);}
+body.env-tablet .abilities,body.env-desktop .abilities{flex-direction:row;}
+body.env-tablet .ability,body.env-desktop .ability{flex:1;}
+body.env-tablet .stats,body.env-desktop .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px 26px;}
+body.env-tablet .stat.total,body.env-desktop .stat.total{grid-column:1/-1;}
+@media (min-width:760px){body:not(.env-phone){--app-w:940px;--stage-cap:460px;}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <h1>WHO'S THAT<br>POKÉMON?</h1>
+    <div class="subtitle">寶可夢猜謎 · 資料即時取自 PokéAPI</div>
+    <div class="hud">
+      <span>已挑戰 <b id="hudCount">0</b> 題</span>
+      <span>題庫 <b id="hudPool">0</b> 隻</span>
+    </div>
+  </header>
+
+  <div class="controls">
+    <details class="pnl" id="filters">
+      <summary><span>🎮 選擇世代</span><span class="badge" id="poolBadge">0 隻</span><span class="chev">▾</span></summary>
+      <div class="pnl-body">
+        <div class="opt master">
+          <input type="checkbox" id="genAll">
+          <label for="genAll">全選 / 取消全選</label>
+        </div>
+        <div id="genList"></div>
+        <p class="hint">收合這個面板時，會依照新的世代範圍重新抽一隻寶可夢。</p>
+      </div>
+    </details>
+
+    <details class="pnl" id="modes">
+      <summary><span>🎧 猜謎模式</span><span class="badge mode" id="modeBadge">2D 剪影</span><span class="chev">▾</span></summary>
+      <div class="pnl-body">
+        <div id="modeList"></div>
+        <p class="hint" id="modeHint"></p>
+      </div>
+    </details>
+  </div>
+
+  <div class="main-grid">
+    <div class="stage-col">
+      <div class="stage" id="stage">
+        <svg class="ball" viewBox="0 0 200 200" aria-hidden="true">
+          <path class="ball-top" d="M100 12a88 88 0 0 1 88 88H12a88 88 0 0 1 88-88z"/>
+          <path class="ball-bottom" d="M12 100h176a88 88 0 0 1-176 0z"/>
+          <circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="7"/>
+          <path d="M12 100h50M138 100h50" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>
+          <circle class="ball-btn" cx="100" cy="100" r="30" stroke="currentColor" stroke-width="9"/>
+          <circle cx="100" cy="100" r="13" fill="none" stroke="currentColor" stroke-width="6"/>
+        </svg>
+        <div class="glow"></div>
+        <div class="dex-readout" id="dexReadout">#????</div>
+        <img class="poke-img" id="pokeImg" alt="寶可夢剪影" decoding="async">
+        <div class="tap-hint" id="tapHint"></div>
+        <div class="stage-state" id="stageState"></div>
+      </div>
+    </div>
+
+    <div class="side-col">
+      <div class="answer-panel" id="answerPanel">
+        <div class="arow"><span class="k">全國圖鑑編號</span><span class="v mono" id="ansId">#0000</span></div>
+        <div class="arow"><span class="k">英文名稱</span><span class="v" id="ansEn">—</span></div>
+        <div class="arow"><span class="k">中文名稱</span><span class="v zh" id="ansZh">—</span></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-answer" id="btnAnswer" disabled>解答 / Answer</button>
+        <button class="btn btn-detail" id="btnDetail">詳細資料</button>
+        <button class="btn btn-next" id="btnNext">下一題</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="detail-panel" id="detailPanel" aria-live="polite"></section>
+
+  <footer>
+    圖鑑資料與圖片來源：<a href="https://pokeapi.co/" target="_blank" rel="noopener">PokéAPI</a><br>
+    <span class="env-tag" id="envTag">—</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ===== 繁體中文名稱表（離線備援，索引 = 圖鑑編號 - 1） ===== */
+const ZH_NAMES=[
+  "妙蛙種子","妙蛙草","妙蛙花","小火龍","火恐龍","噴火龍","傑尼龜","卡咪龜","水箭龜","綠毛蟲","鐵甲蛹","巴大蝶","獨角蟲","鐵殼蛹","大針蜂",
+  "波波","比比鳥","大比鳥","小拉達","拉達","烈雀","大嘴雀","阿柏蛇","阿柏怪","皮卡丘","雷丘","穿山鼠","穿山王","尼多蘭","尼多娜",
+  "尼多后","尼多朗","尼多力諾","尼多王","皮皮","皮可西","六尾","九尾","胖丁","胖可丁","超音蝠","大嘴蝠","走路草","臭臭花","霸王花",
+  "派拉斯","派拉斯特","毛球","摩魯蛾","地鼠","三地鼠","喵喵","貓老大","可達鴨","哥達鴨","猴怪","火爆猴","卡蒂狗","風速狗","蚊香蝌蚪",
+  "蚊香君","蚊香泳士","凱西","勇基拉","胡地","腕力","豪力","怪力","喇叭芽","口呆花","大食花","瑪瑙水母","毒刺水母","小拳石","隆隆石",
+  "隆隆岩","小火馬","烈焰馬","呆呆獸","呆殼獸","小磁怪","三合一磁怪","大蔥鴨","嘟嘟","嘟嘟利","小海獅","白海獅","臭泥","臭臭泥","大舌貝",
+  "刺甲貝","鬼斯","鬼斯通","耿鬼","大岩蛇","催眠貘","引夢貘人","大鉗蟹","巨鉗蟹","霹靂電球","頑皮雷彈","蛋蛋","椰蛋樹","卡拉卡拉","嘎啦嘎啦",
+  "飛腿郎","快拳郎","大舌頭","瓦斯彈","雙彈瓦斯","獨角犀牛","鑽角犀獸","吉利蛋","蔓藤怪","袋獸","墨海馬","海刺龍","角金魚","金魚王","海星星",
+  "寶石海星","魔牆人偶","飛天螳螂","迷唇姐","電擊獸","鴨嘴火獸","凱羅斯","肯泰羅","鯉魚王","暴鯉龍","拉普拉斯","百變怪","伊布","水伊布","雷伊布",
+  "火伊布","多邊獸","菊石獸","多刺菊石獸","化石盔","鐮刀盔","化石翼龍","卡比獸","急凍鳥","閃電鳥","火焰鳥","迷你龍","哈克龍","快龍","超夢",
+  "夢幻","菊草葉","月桂葉","大菊花","火球鼠","火岩鼠","火暴獸","小鋸鱷","藍鱷","大力鱷","尾立","大尾立","咕咕","貓頭夜鷹","芭瓢蟲",
+  "安瓢蟲","線球","阿利多斯","叉字蝠","燈籠魚","電燈怪","皮丘","皮寶寶","寶寶丁","波克比","波克基古","天然雀","天然鳥","咩利羊","綿綿",
+  "電龍","美麗花","瑪力露","瑪力露麗","樹才怪","蚊香蛙皇","毽子草","毽子花","毽子綿","長尾怪手","向日種子","向日花怪","陽陽瑪","烏波","沼王",
+  "太陽精靈","月精靈","黑暗鴉","河馬王","夢妖","未知圖騰","果然翁","麒麟奇","榛果球","佛烈托斯","土龍弟弟","天蠍","大鋼蛇","布盧","布盧皇",
+  "千針魚","巨鉗螳螂","壺壺","赫拉剋羅斯","狃拉","熊寶寶","圈圈熊","熔岩蟲","熔岩蝸牛","小山豬","長毛豬","太陽珊瑚","鐵炮魚","章魚桶","信使鳥",
+  "巨翅飛魚","盔甲鳥","戴魯比","黑魯加","刺龍王","小小象","頓甲","3D龍2","驚角鹿","圖圖犬","巴爾郎","柯波朗","迷唇娃","電擊怪","小鴨嘴龍",
+  "大奶罐","幸福蛋","雷公","炎帝","水君","由基拉","沙基拉","班吉拉","洛奇亞","鳳王","雪拉比","木守宮","森林蜥蜴","蜥蜴王","火稚雞",
+  "力壯雞","火焰雞","水躍魚","沼躍魚","巨沼怪","土狼犬","大狼犬","蛇紋熊","直衝熊","刺尾蟲","甲殼蛹","狩獵鳳蝶","盾甲繭","毒粉蝶","蓮葉童子",
+  "蓮帽小童","樂天河童","橡實果","長鼻葉","狡猾天狗","傲骨燕","大王燕","長翅鷗","大嘴鷗","拉魯拉絲","奇魯莉安","沙奈朵","溜溜糖球","雨翅蛾","蘑蘑菇",
+  "斗笠菇","懶人翁","過動猿","請假王","土居忍士","鐵面忍者","脫殼忍者","咕妞妞","吼爆彈","爆音怪","幕下力士","超力王","露力麗","朝北鼻","向尾喵",
+  "優雅貓","勾魂眼","大嘴娃","可可多拉","可多拉","波士可多拉","瑪沙那","恰雷姆","落雷獸","雷電獸","正電拍拍","負電拍拍","電螢蟲","甜甜螢","毒薔薇",
+  "溶食獸","吞食獸","利牙魚","巨牙鯊","吼吼鯨","吼鯨王","呆火駝","噴火駝","煤炭龜","跳跳豬","噗噗豬","晃晃斑","大顎蟻","超音波幼蟲","沙漠蜻蜓",
+  "沙漠奈亞","夢歌奈亞","青綿鳥","七夕青鳥","貓鼬斬","飯匙蛇","月石","太陽岩","泥泥鰍","鯰魚王","龍蝦小兵","鐵螯龍蝦","天秤偶","念力土偶","觸手百合",
+  "搖籃百合","太古羽蟲","太古盔甲","笨笨魚","美納斯","漂浮泡泡","變隱龍","怨影娃娃","詛咒娃娃","夜骷顱","夜巨人","熱帶龍","風鈴鈴","阿勃梭魯","小果然",
+  "雪童子","冰鬼護","海豹球","海魔獅","帝牙海獅","珍珠貝","獵斑魚","櫻花魚","古空棘魚","愛心魚","寶貝龍","甲殼龍","暴飛龍","鐵啞鈴","金屬怪",
+  "巨金怪","雷吉洛克","雷吉艾斯","雷吉斯奇魯","拉帝亞斯","拉帝歐斯","蓋歐卡","固拉多","烈空坐","基拉祈","代歐奇希斯","草苗龜","樹林龜","土台龜","小火焰猴",
+  "猛火猴","烈焰猴","波加曼","波皇子","帝王拿波","姆克兒","姆克鳥","姆克鷹","大牙狸","大尾狸","圓法師","音箱蟀","小貓怪","勒克貓","倫琴貓",
+  "含羞苞","羅絲雷朵","頭蓋龍","戰槌龍","盾甲龍","護城龍","結草兒","結草貴婦","紳士蛾","三蜜蜂","蜂后","帕奇利茲","泳氣鼬","浮潛鼬","櫻花寶",
+  "櫻花兒","無殼海牛","海牛獸","雙尾怪手","飄飄球","附和氣球","捲捲耳","長耳兔","夢妖魔","烏鴉頭頭","魅力喵","東施喵","鈴噹響","臭鼬噗","坦克臭鼬",
+  "銅鏡怪","青銅鐘","愛哭樹","魔尼尼","好運蛋","聒噪鳥","花岩怪","圓陸鯊","尖牙陸鯊","烈咬陸鯊","小卡比獸","利歐路","路卡利歐","怪河馬","河馬獸",
+  "紫天蠍","龍王蠍","不良蛙","毒骷蛙","尖牙籠","螢光魚","霓虹魚","小球飛魚","雪笠怪","暴雪王","瑪狃拉","自爆磁怪","大舌舔","超鐵暴龍","巨蔓藤",
+  "電擊魔獸","鴨嘴焰龍","波克基斯","梅卡陽瑪","葉精靈","冰精靈","天蠍王","象牙豬","3D龍Z","艾路雷朵","大朝北鼻","夜黑魔人","雪妖女","洛托姆","由克希",
+  "艾姆利多","亞克諾姆","帝牙盧卡","帕路奇犽","席多藍恩","雷吉奇卡斯","騎拉帝納","克雷色利亞","霏歐納","瑪納霏","達克萊伊","謝米","阿爾宙斯","比克提尼","藤藤蛇",
+  "青藤蛇","君主蛇","暖暖豬","炒炒豬","炎武王","水水獺","雙刃丸","大劍鬼","探探鼠","步哨鼠","小約克","哈約克","長毛狗","扒手貓","酷豹",
+  "花椰猴","花椰猿","爆香猴","爆香猿","冷水猴","冷水猿","食夢夢","夢夢蝕","豆豆鴿","波波鴿","轟隆雉雞","斑斑馬","雷電斑馬","石丸子","地幔岩",
+  "龐岩怪","滾滾蝙蝠","心蝙蝠","螺釘地鼠","龍頭地鼠","差不多娃娃","搬運小匠","鐵骨土人","修繕老頭","圓蝌蚪","藍蟾蜍","蟾蜍王","投射鬼","打擊鬼","蟲寶包",
+  "寶包繭","保母蟲","百足蜈蚣","車輪毬","蜈蚣王","木棉球","風妖精","百合根娃娃","裙兒小姐","勇士鱸魚","黑眼鱷","混混鱷","流氓鱷","火紅不倒翁","達摩狒狒",
+  "街頭沙鈴","石居蟹","岩殿居蟹","滑頭小子","頭巾混混","象徵鳥","哭哭面具","死神棺","原蓋海龜","肋骨海龜","始祖小鳥","始祖大鳥","破破袋","灰塵山","索羅亞",
+  "索羅亞克","泡沫栗鼠","奇諾栗鼠","哥德寶寶","哥德小童","哥德小姐","單卵細胞球","雙卵細胞球","人造細胞卵","鴨寶寶","首席天鵝","迷你冰","多多冰","雙倍多多冰","四季鹿",
+  "芽吹鹿","電飛鼠","蓋蓋蟲","騎士蝸牛","寶貝球菇","暴露菇","輕飄飄","胖嘟嘟","保母曼波","電電蟲","電蜘蛛","種子鐵球","堅果啞鈴","齒輪兒","齒輪組",
+  "齒輪怪","麻麻小魚","麻麻鰻","麻麻鰻魚王","小灰怪","大宇怪","燭光靈","燈火幽靈","水晶燈火靈","牙牙","斧牙龍","雙斧戰龍","噴嚏熊","凍原熊","幾何雪花",
+  "小嘴蝸","敏捷蟲","泥巴魚","功夫鼬","師父鼬","赤面龍","泥偶小人","泥偶巨人","駒刀小兵","劈斬司令","爆爆頭水牛","毛頭小鷹","勇士鷹","禿鷹小子","禿鷹娜",
+  "食蟻爐","鐵蟻","單首龍","雙頭龍","三頭龍","燃燒蟲","火神蟲","勾帕路翁","代拉基翁","畢力吉翁","龍捲雲","雷電雲","雷希拉姆","捷克羅姆","土地雲",
+  "酋雷姆","凱路迪歐","美洛耶塔","蓋諾賽克特","哈力栗","胖胖哈力","布里卡隆","火狐狸","長尾火狐","妖火紅狐","呱呱泡蛙","呱頭蛙","甲賀忍蛙","掘掘兔","攉土兔",
+  "小箭雀","火箭雀","烈箭鶲","粉蛹","粉蝶蛹","碧粉蝶","小獅獅","火炎獅","花蓓蓓","花葉蒂","花潔夫人","咩咩羊","坐騎山羊","頑皮熊貓","流氓熊貓",
+  "多麗米亞","妙喵","超能妙喵","獨劍鞘","雙劍鞘","堅盾劍怪","粉香香","芳香精","綿綿泡芙","胖甜妮","豪喇花枝","烏賊王","龜腳腳","龜足巨鎧","垃垃藻",
+  "毒拉蜜妮","鐵臂槍蝦","鋼砲臂蝦","傘電蜥","電傘查特","寶寶暴龍","怪顎龍","冰雪龍","冰雪巨龍","仙子精靈","戰鬥飛鳥","咚咚鼠","小碎鑽","黏黏寶","黏美伊兒",
+  "黏美露龍","鑰圈兒","小木靈","朽木妖","南瓜精","南瓜怪人","冰寶","冰岩怪","嗡蝠","音波龍","哲爾尼亞斯","伊裴爾塔爾","基格爾德","蒂安希","胡帕",
+  "波爾凱尼恩","木木梟","投羽梟","狙射樹梟","火斑喵","炎熱喵","熾焰咆哮虎","球球海獅","花漾海獅","西獅海壬","小篤兒","喇叭啄鳥","銃嘴大鳥","貓鼬少","貓鼬探長",
+  "強顎雞母蟲","蟲電寶","鍬農炮蟲","好勝蟹","好勝毛蟹","花舞鳥","萌虻","蝶結萌虻","岩狗狗","鬃岩狼人","弱丁魚","好壞星","超壞星","泥驢仔","重泥挽馬",
+  "滴蛛","滴蛛霸","偽螳草","蘭螳花","睡睡菇","燈罩夜菇","夜盜火蜥","焰后蜥","童偶熊","穿著熊","甜竹竹","甜舞妮","甜冷美后","花療環環","智揮猩",
+  "投擲猴","膽小蟲","具甲武者","沙丘娃","噬沙堡爺","拳海參","屬性：空","銀伴戰獸","小隕星","樹枕尾熊","爆焰龜獸","托戈德瑪爾","謎擬Ｑ","磨牙彩皮魚","老翁龍",
+  "破破舵輪","心鱗寶","鱗甲龍","杖尾鱗甲龍","卡璞・鳴鳴","卡璞・蝶蝶","卡璞・哞哞","卡璞・鰭鰭","科斯莫古","科斯莫姆","索爾迦雷歐","露奈雅拉","虛吾伊德","爆肌蚊","費洛美螂",
+  "電束木","鐵火輝夜","紙御劍","惡食大王","奈克洛兹瑪","瑪機雅娜","瑪夏多","毒貝比","四顎針龍","壘磊石","砰頭小丑","捷拉奧拉","美錄坦","美錄梅塔","敲音猴",
+  "啪咚猴","轟擂金剛猩","炎兔兒","騰蹴小將","閃焰王牌","淚眼蜥","變澀蜥","千面避役","貪心栗鼠","藏飽栗鼠","稚山雀","藍鴉","鋼鎧鴉","索偵蟲","天罩蟲",
+  "以歐路普","偷兒狐","狐大盜","幼棉棉","白蓬蓬","毛辮羊","毛毛角羊","咬咬龜","暴噬龜","來電汪","逐電犬","小炭仔","大炭車","巨炭山","啃果蟲",
+  "蘋裹龍","豐蜜龍","沙包蛇","沙螺蟒","古月鳥","刺梭魚","戽斗尖梭","毒電嬰","顫弦蠑螈","燒火蚣","焚焰蚣","拳拳蛸","八爪武師","來悲茶","怖思壺",
+  "迷布莉姆","提布莉姆","布莉姆溫","搗蛋小妖","詐唬魔","長毛巨魔","堵攔熊","喵頭目","魔靈珊瑚","蔥遊兵","踏冰人偶","死神板","小仙奶","霜奶仙","列陣兵",
+  "啪嚓海膽","雪吞蟲","雪絨蛾","巨石丁","冰砌鵝","愛管侍","莫魯貝可","銅象","大王銅象","雷鳥龍","雷鳥海獸","鰓魚龍","鰓魚海獸","鋁鋼龍","多龍梅西亞",
+  "多龍奇","多龍巴魯托","蒼響","藏瑪然特","無極汰那","熊徒弟","武道熊師","薩戮德","雷吉艾勒奇","雷吉鐸拉戈","雪暴馬","靈幽馬","蕾冠王","詭角鹿","劈斧螳螂",
+  "月月熊","幽尾玄魚","大狃拉","萬針魚","眷戀雲","新葉喵","蒂蕾喵","魔幻假面喵","呆火鱷","炙燙鱷","骨紋巨聲鱷","潤水鴨","湧躍鴨","狂歡浪舞鴨","愛吃豚",
+  "飄香豚","團珠蛛","操陷蛛","豆蟋蟀","烈腿蝗","布撥","布土撥","巴布土撥","一對鼠","一家鼠","狗仔包","麻花犬","迷你芙","奧利紐","奧利瓦",
+  "怒鸚哥","鹽石寶","鹽石壘","鹽石巨靈","炭小侍","紅蓮鎧騎","蒼炎刃鬼","光蚪仔","電肚蛙","電海燕","大電海燕","偶叫獒","獒教父","滋汁鼴","塗標客",
+  "納噬草","怖納噬草","原野水母","陸地水母","毛崖蟹","熱辣娃","狠辣椒","蟲滾泥","蟲甲聖","飄飄雛","超能豔鴕","小鍛匠","巧鍛匠","巨鍛匠","海地鼠",
+  "三海地鼠","下石鳥","波普海豚","海豚俠","噗隆隆","普隆隆姆","摩托蜥","拖拖蚓","晶光芽","晶光花","墓仔狗","墓揚犬","纏紅鶴","走鯨","浩大鯨",
+  "輕身鱈","吃吼霸","米立龍","棄世猴","土王","奇麒麟","土龍節節","仆斬將軍","雄偉牙","吼叫尾","猛惡菇","振翼髮","爬地翅","沙鐵皮","鐵轍跡",
+  "鐵包袱","鐵臂膀","鐵脖頸","鐵毒蛾","鐵荊棘","涼脊龍","凍脊龍","戟脊龍","索財靈","賽富豪","古簡蝸","古劍豹","古鼎鹿","古玉魚","轟鳴月",
+  "鐵武者","故勒頓","密勒頓","波盪水","鐵斑葉","裹蜜蟲","斯魔茶","來悲粗茶","夠讚狗","願增猿","吉雉雞","厄鬼椪","鋁鋼橋龍","蜜集大蛇","破空焰",
+  "猛雷鼓","鐵磐岩","鐵頭殼","太樂巴戈斯","桃歹郎"
+];
+
+const GENERATIONS=[
+  {id:1,name:"第一世代（關都）",range:[1,151]},
+  {id:2,name:"第二世代（城都）",range:[152,251]},
+  {id:3,name:"第三世代（豐緣）",range:[252,386]},
+  {id:4,name:"第四世代（神奧）",range:[387,493]},
+  {id:5,name:"第五世代（合眾）",range:[494,649]},
+  {id:6,name:"第六世代（卡洛斯）",range:[650,721]},
+  {id:7,name:"第七世代（阿羅拉）",range:[722,809]},
+  {id:8,name:"第八世代（伽勒爾／洗翠）",range:[810,905]},
+  {id:9,name:"第九世代（帕底亞）",range:[906,1025]}
+];
+
+/* 五種猜謎模式 */
+const MODES=[
+  {id:1,label:"2D 剪影",       art:"art",  sound:false, sub:"官方美術圖去色成剪影，最經典的玩法。"},
+  {id:2,label:"純叫聲",         art:"none", sound:true,  sub:"畫面只有寶貝球，點一下重新播放叫聲。"},
+  {id:3,label:"2D 剪影 ＋ 叫聲", art:"art",  sound:true,  sub:"剪影配叫聲，點剪影可重新播放。"},
+  {id:4,label:"3D 動畫剪影",     art:"anim", sound:false, sub:"會動的剪影，靠動作和輪廓猜。"},
+  {id:5,label:"3D 動畫剪影 ＋ 叫聲",art:"anim",sound:true, sub:"動畫加叫聲，點剪影可重新播放。"}
+];
+
+const TYPES={
+  normal:["一般","#a8a77a"],fire:["火","#ee8130"],water:["水","#6390f0"],
+  electric:["電","#f7d02c"],grass:["草","#7ac74c"],ice:["冰","#96d9d6"],
+  fighting:["格鬥","#c22e28"],poison:["毒","#a33ea1"],ground:["地面","#e2bf65"],
+  flying:["飛行","#a98ff3"],psychic:["超能力","#f95587"],bug:["蟲","#a6b91a"],
+  rock:["岩石","#b6a136"],ghost:["幽靈","#735797"],dragon:["龍","#6f35fc"],
+  dark:["惡","#705746"],steel:["鋼","#b7b7ce"],fairy:["妖精","#d685ad"]
+};
+const STAT_ZH={hp:"HP",attack:"攻擊",defense:"防禦","special-attack":"特攻","special-defense":"特防",speed:"速度"};
+const STAT_COLOR={hp:"#ff6b6b",attack:"#ffa94d",defense:"#ffd54a","special-attack":"#4fd8c4","special-defense":"#63a4ff",speed:"#c084fc"};
+
+const LIVE="https://pokeapi.co/api/v2/";
+const MIRROR="https://raw.githubusercontent.com/PokeAPI/api-data/master/data/api/v2/";
+const SPRITE="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/";
+const CRY_OGG="https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/";
+const CRY_MP3="https://play.pokemonshowdown.com/audio/cries/";
+const K_GEN="pokeQuiz.gens", K_MODE="pokeQuiz.mode";
+
+const $=id=>document.getElementById(id);
+const el={
+  filters:$("filters"),genList:$("genList"),genAll:$("genAll"),poolBadge:$("poolBadge"),
+  modes:$("modes"),modeList:$("modeList"),modeBadge:$("modeBadge"),modeHint:$("modeHint"),
+  hudCount:$("hudCount"),hudPool:$("hudPool"),
+  stage:$("stage"),stageState:$("stageState"),dexReadout:$("dexReadout"),
+  pokeImg:$("pokeImg"),tapHint:$("tapHint"),
+  answerPanel:$("answerPanel"),ansId:$("ansId"),ansEn:$("ansEn"),ansZh:$("ansZh"),
+  btnAnswer:$("btnAnswer"),btnDetail:$("btnDetail"),btnNext:$("btnNext"),
+  detailPanel:$("detailPanel"),envTag:$("envTag")
+};
+
+/* ===== 版面偵測 ===== */
+function detectEnv(){
+  const coarse=(navigator.maxTouchPoints||0)>1||matchMedia("(pointer:coarse)").matches;
+  const ua=navigator.userAgent, shortSide=Math.min(innerWidth,innerHeight);
+  if(/iPad/.test(ua))return "tablet";
+  if(/iPhone|iPod/.test(ua))return "phone";
+  if(!coarse)return "desktop";
+  return shortSide>=600?"tablet":"phone";
+}
+let env="";
+function applyEnv(){
+  const n=detectEnv(); if(n===env)return; env=n;
+  document.body.classList.remove("env-phone","env-tablet","env-desktop");
+  document.body.classList.add("env-"+env);
+  el.envTag.textContent="版面："+({phone:"iPhone 直式",tablet:"iPad 雙欄",desktop:"桌機雙欄"})[env];
+}
+applyEnv();
+let rt; addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(applyEnv,150);});
+addEventListener("orientationchange",()=>setTimeout(applyEnv,250));
+
+/* ===== 模式 ===== */
+let mode=MODES[0];
+function readMode(){
+  try{const v=+localStorage.getItem(K_MODE);const m=MODES.find(m=>m.id===v);if(m)return m;}catch(e){}
+  return MODES[0];
+}
+mode=readMode();
+MODES.forEach(m=>{
+  const row=document.createElement("div");
+  row.className="opt";
+  row.innerHTML='<input type="radio" name="mode" id="mode-'+m.id+'"'+(m.id===mode.id?" checked":"")+'>'+
+    '<label for="mode-'+m.id+'"><span><span class="num">'+m.id+'.</span> '+m.label+'</span>'+
+    '<span class="sub">'+m.sub+'</span></label>';
+  el.modeList.appendChild(row);
+  row.querySelector("input").addEventListener("change",()=>setMode(m));
+});
+function setMode(m){
+  mode=m;
+  try{localStorage.setItem(K_MODE,m.id);}catch(e){}
+  el.modeBadge.textContent=m.label;
+  el.modeHint.innerHTML=m.art==="anim"
+    ? "動畫來自 Showdown 動態圖：第六世代之後由 3D 模型算圖，第一～五世代是像素動畫；少數最新的寶可夢還沒有動畫，會自動改用靜態圖。"
+    : (m.sound?"叫聲為 <code>.ogg</code>，舊版 Safari（iOS 18.3 以下）不支援時會自動改用 Showdown 的 mp3。行動裝置第一次播放需要先點過畫面。":"");
+  el.modeHint.style.display=el.modeHint.innerHTML?"":"none";
+  applyMode();
+}
+
+/* ===== 世代 ===== */
+const pad=n=>String(n).padStart(4,"0");
+function readGens(){
+  try{const r=localStorage.getItem(K_GEN);if(r){const a=JSON.parse(r);if(Array.isArray(a))return new Set(a);}}catch(e){}
+  return null;
+}
+function saveGens(){
+  try{localStorage.setItem(K_GEN,JSON.stringify(GENERATIONS.filter(g=>$("gen-"+g.id).checked).map(g=>g.id)));}catch(e){}
+}
+const savedGens=readGens();
+GENERATIONS.forEach(g=>{
+  const row=document.createElement("div");
+  row.className="opt";
+  row.innerHTML='<input type="checkbox" id="gen-'+g.id+'"'+((savedGens?savedGens.has(g.id):true)?" checked":"")+'>'+
+    '<label for="gen-'+g.id+'">'+g.name+'<span class="range">#'+pad(g.range[0])+' - #'+pad(g.range[1])+'</span></label>';
+  el.genList.appendChild(row);
+  row.querySelector("input").addEventListener("change",()=>{syncMaster();rebuildPool();saveGens();});
+});
+el.genAll.addEventListener("change",()=>{
+  const s=el.genAll.checked;
+  GENERATIONS.forEach(g=>{$("gen-"+g.id).checked=s;});
+  el.genAll.indeterminate=false; rebuildPool(); saveGens();
+});
+function syncMaster(){
+  const b=GENERATIONS.map(g=>$("gen-"+g.id).checked);
+  const all=b.every(Boolean),none=b.every(v=>!v);
+  el.genAll.checked=all; el.genAll.indeterminate=!all&&!none;
+}
+let pool=[];
+function rebuildPool(){
+  pool=[];
+  GENERATIONS.forEach(g=>{if($("gen-"+g.id).checked)for(let i=g.range[0];i<=g.range[1];i++)pool.push(i);});
+  el.poolBadge.textContent=pool.length+" 隻";
+  el.hudPool.textContent=pool.length;
+  el.btnNext.disabled=pool.length===0;
+  queued=null;
+  if(pool.length===0){
+    current=null; el.btnAnswer.disabled=true;
+    el.pokeImg.classList.remove("ready","revealed"); el.pokeImg.removeAttribute("src");
+    el.dexReadout.textContent="#????"; closeDetail();
+    el.answerPanel.classList.remove("show"); hideTap();
+    showState("請至少選擇一個世代");
+  }
+}
+let wasOpen=el.filters.open;
+el.filters.addEventListener("toggle",()=>{
+  if(el.filters.open){wasOpen=true;return;}
+  if(wasOpen){wasOpen=false;if(pool.length)nextQuestion();}
+});
+
+/* ===== 資料層 ===== */
+const cache=new Map(), inflight=new Map();
+function apiGet(path){
+  if(cache.has(path))return Promise.resolve(cache.get(path));
+  if(inflight.has(path))return inflight.get(path);
+  const p=fetch(LIVE+path).then(r=>{if(!r.ok)throw 0;return r.json();})
+    .catch(()=>fetch(MIRROR+path+"/index.json").then(r=>{if(!r.ok)throw new Error("讀取失敗");return r.json();}))
+    .then(d=>{cache.set(path,d);inflight.delete(path);return d;})
+    .catch(e=>{inflight.delete(path);throw e;});
+  inflight.set(path,p); return p;
+}
+const species=id=>apiGet("pokemon-species/"+id);
+const pokemon=id=>apiGet("pokemon/"+id);
+
+function pick(list,field,langs){
+  for(const lang of langs){
+    const hit=(list||[]).find(x=>x.language&&x.language.name.toLowerCase()===lang);
+    if(hit&&hit[field])return hit[field];
+  }
+  return null;
+}
+const zhName=(sp,id)=>pick(sp.names,"name",["zh-hant"])||ZH_NAMES[id-1]||pick(sp.names,"name",["zh-hans"])||"—";
+function enName(sp){
+  return pick(sp.names,"name",["en"])||sp.name.replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+}
+const genOf=id=>{const g=GENERATIONS.find(g=>id>=g.range[0]&&id<=g.range[1]);return g?g.name:"—";};
+
+const artUrls=id=>[SPRITE+"other/official-artwork/"+id+".png",SPRITE+"other/home/"+id+".png",SPRITE+id+".png"];
+const animUrls=id=>[SPRITE+"other/showdown/"+id+".gif",SPRITE+"versions/generation-v/black-white/animated/"+id+".gif"].concat(artUrls(id));
+const urlsFor=id=>mode.art==="anim"?animUrls(id):artUrls(id);
+
+/* ===== 叫聲 ===== */
+const audio=new Audio();
+audio.preload="auto";
+let canOgg=false;
+try{canOgg=!!audio.canPlayType('audio/ogg; codecs="vorbis"');}catch(e){}
+let audioUnlocked=false;
+function unlockAudio(){audioUnlocked=true;}
+addEventListener("pointerdown",unlockAudio,{once:true});
+addEventListener("keydown",unlockAudio,{once:true});
+
+function cryUrls(id,sp){
+  const slug=sp&&sp.name?sp.name.replace(/[^a-z0-9]/g,""):"";
+  const ogg=CRY_OGG+id+".ogg";
+  const mp3=slug?CRY_MP3+slug+".mp3":null;
+  const list=canOgg?[ogg,mp3]:[mp3,ogg];
+  return list.filter(Boolean);
+}
+let cryToken=0;
+function playCry(id,sp,userGesture){
+  if(!mode.sound)return;
+  const urls=cryUrls(id,sp);
+  const my=++cryToken;
+  let i=0;
+  const tryNext=()=>{
+    if(my!==cryToken)return;
+    if(i>=urls.length){showTap("這隻沒有可播放的叫聲");return;}
+    const url=urls[i++];
+    audio.onerror=()=>{if(my===cryToken)tryNext();};
+    audio.src=url;
+    try{audio.currentTime=0;}catch(e){}
+    const p=audio.play();
+    if(p&&p.catch)p.catch(err=>{
+      if(my!==cryToken)return;
+      if(err&&err.name==="NotAllowedError"){showTap("🔈 點一下畫面播放叫聲");}
+      else tryNext();
+    });
+    else if(userGesture)hideCryHint();
+  };
+  audio.onplaying=()=>{if(my===cryToken){hideCryHint();pulse();}};
+  tryNext();
+}
+function pulse(){
+  if(mode.art!=="none")return;
+  el.stage.classList.add("pulsing");
+  setTimeout(()=>el.stage.classList.remove("pulsing"),600);
+}
+function warmCry(id,sp){const u=cryUrls(id,sp)[0];if(u)fetch(u,{mode:"cors"}).catch(()=>{});}
+
+/* ===== 提示條 ===== */
+let hintSticky=false;
+function showTap(t,sticky){el.tapHint.textContent=t;el.tapHint.classList.add("show");hintSticky=!!sticky;}
+function hideTap(){el.tapHint.classList.remove("show");hintSticky=false;}
+function hideCryHint(){defaultHint();}
+function defaultHint(){
+  if(!mode.sound&&mode.art!=="none"){hideTap();return;}
+  if(mode.art==="none")showTap(revealed?"🔊 點一下重新播放":"🔊 點一下播放叫聲",true);
+  else showTap("🔊 點剪影重新播放叫聲",true);
+}
+
+/* ===== 遊戲流程 ===== */
+let current=null,last=null,queued=null,revealed=false,count=0,token=0;
+
+function showState(html){el.stageState.innerHTML=html;el.stageState.classList.add("show");}
+function hideState(){el.stageState.classList.remove("show");}
+
+function drawId(){
+  if(!pool.length)return null;
+  if(pool.length===1)return pool[0];
+  let id; do{id=pool[(Math.random()*pool.length)|0];}while(id===last);
+  return id;
+}
+function loadImg(urls){
+  return new Promise((resolve,reject)=>{
+    let i=0; const img=new Image(); img.decoding="async";
+    img.onload=()=>resolve(img.src);
+    img.onerror=()=>{i++;i<urls.length?img.src=urls[i]:reject(new Error("圖片載入失敗"));};
+    img.src=urls[0];
+  });
+}
+function prefetch(){
+  const id=drawId();
+  if(id===null||id===current)return;
+  queued=id;
+  species(id).then(sp=>{if(mode.sound)warmCry(id,sp);}).catch(()=>{});
+  if(mode.art!=="none")loadImg(urlsFor(id)).catch(()=>{});
+}
+
+/* 依模式重新呈現目前這一題（不換寶可夢） */
+function applyMode(){
+  el.stage.classList.toggle("audio-only",mode.art==="none");
+  el.pokeImg.classList.toggle("anim",mode.art==="anim");
+  if(current===null)return;
+  const id=current;
+  if(mode.art==="none"&&!revealed){
+    el.pokeImg.classList.add("hidden");
+    el.pokeImg.classList.remove("ready");
+  }else{
+    el.pokeImg.classList.remove("hidden");
+    const urls=(mode.art==="none"&&revealed)?artUrls(id):urlsFor(id);
+    loadImg(urls).then(src=>{
+      if(current!==id)return;
+      el.pokeImg.src=src; el.pokeImg.classList.add("ready");
+    }).catch(()=>{});
+  }
+  defaultHint();
+}
+
+async function nextQuestion(){
+  const id=(queued!==null&&queued!==last)?queued:drawId();
+  if(id===null)return;
+  queued=null;
+  const my=++token;
+  last=id; current=id; revealed=false;
+
+  el.answerPanel.classList.remove("show");
+  closeDetail(); el.btnDetail.classList.remove("show");
+  el.btnAnswer.disabled=true;
+  el.pokeImg.classList.remove("ready","revealed");
+  el.dexReadout.textContent="#????";
+  hideTap();
+  el.stage.classList.toggle("audio-only",mode.art==="none");
+  el.pokeImg.classList.toggle("anim",mode.art==="anim");
+  el.pokeImg.classList.toggle("hidden",mode.art==="none");
+  showState('<div class="spin"></div>');
+
+  try{
+    const jobs=[species(id)];
+    if(mode.art!=="none")jobs.push(loadImg(urlsFor(id)));
+    const res=await Promise.all(jobs);
+    if(my!==token)return;
+    const sp=res[0];
+    if(mode.art!=="none"){el.pokeImg.src=res[1];el.pokeImg.classList.add("ready");}
+    hideState();
+    el.btnAnswer.disabled=false;
+    count++; el.hudCount.textContent=count;
+    defaultHint();
+    if(mode.sound)playCry(id,sp,audioUnlocked);
+    setTimeout(prefetch,450);
+  }catch(err){
+    if(my!==token)return;
+    showState("讀取失敗，請確認網路後再試一次。<br>按「下一題」重新抽一隻。");
+  }
+}
+
+async function reveal(){
+  if(current===null||revealed)return;
+  revealed=true;
+  const id=current;
+  try{
+    const sp=await species(id);
+    if(current!==id)return;
+    el.ansId.textContent="#"+pad(id);
+    el.ansEn.textContent=enName(sp);
+    el.ansZh.textContent=zhName(sp,id);
+    el.dexReadout.textContent="#"+pad(id);
+    if(mode.art==="none"){
+      el.pokeImg.classList.remove("hidden","anim");
+      el.stage.classList.remove("audio-only");
+      loadImg(artUrls(id)).then(src=>{
+        if(current!==id)return;
+        el.pokeImg.src=src;
+        el.pokeImg.classList.add("ready","revealed");
+      }).catch(()=>{});
+    }else{
+      el.pokeImg.classList.add("revealed");
+    }
+    el.answerPanel.classList.add("show");
+    el.btnAnswer.disabled=true;
+    el.btnDetail.classList.add("show");
+    defaultHint();
+  }catch(e){
+    revealed=false;
+    showState("讀取解答失敗，請確認網路後再試一次。");
+  }
+}
+
+/* ===== 詳細資料 ===== */
+function closeDetail(){
+  el.detailPanel.classList.remove("open");
+  el.detailPanel.innerHTML="";
+  el.btnDetail.textContent="詳細資料";
+}
+const clean=t=>(t||"").replace(/[\n\f\r\u000c]/g," ").replace(/\s+/g," ").trim();
+
+async function toggleDetail(){
+  if(el.detailPanel.classList.contains("open")){closeDetail();return;}
+  const id=current; if(id===null)return;
+  el.btnDetail.textContent="收合資料";
+  el.detailPanel.innerHTML='<div class="d-loading"><div class="spin"></div>讀取圖鑑資料…</div>';
+  el.detailPanel.classList.add("open");
+  el.detailPanel.scrollIntoView({behavior:"smooth",block:"nearest"});
+  try{
+    const [sp,pk]=await Promise.all([species(id),pokemon(id)]);
+    if(current!==id)return;
+    const abilities=await Promise.all(pk.abilities.map(async a=>{
+      const path=a.ability.url.split("/api/v2/")[1].replace(/\/+$/,"");
+      try{
+        const ab=await apiGet(path);
+        return{name:pick(ab.names,"name",["zh-hant"])||a.ability.name,
+               en:pick(ab.names,"name",["en"])||"",
+               text:clean(pick(ab.flavor_text_entries,"flavor_text",["zh-hant","zh-hans","en"])),
+               hidden:a.is_hidden};
+      }catch(e){return{name:a.ability.name,en:"",text:"",hidden:a.is_hidden};}
+    }));
+    if(current!==id)return;
+    render(id,sp,pk,abilities);
+  }catch(e){
+    el.detailPanel.innerHTML='<div class="d-loading">詳細資料讀取失敗，請確認網路後再試一次。</div>';
+  }
+}
+const cell=(k,v)=>'<div class="d-cell"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>';
+
+function render(id,sp,pk,abilities){
+  const total=pk.stats.reduce((s,x)=>s+x.base_stat,0);
+  const genus=pick(sp.genera,"genus",["zh-hant"])||pick(sp.genera,"genus",["en"])||"—";
+  const fz=pick(sp.flavor_text_entries,"flavor_text",["zh-hant","zh-hans"]);
+  const flavor=clean(fz||pick(sp.flavor_text_entries,"flavor_text",["en"]));
+  const fsrc=fz?"寶可夢圖鑑說明":"Pokédex entry（暫無中文說明）";
+  const chips=pk.types.map(t=>{const d=TYPES[t.type.name]||[t.type.name,"#7a86b8"];
+    return '<span class="chip" style="background:'+d[1]+'">'+d[0]+'</span>';}).join("");
+  const stats=pk.stats.map(s=>{
+    const k=s.stat.name, w=Math.min(100,s.base_stat/180*100);
+    return '<div class="stat"><span class="sn">'+(STAT_ZH[k]||k)+'</span><span class="sv">'+s.base_stat+
+      '</span><span class="bar"><i data-w="'+w+'" style="background:'+(STAT_COLOR[k]||"#4fd8c4")+'"></i></span></div>';
+  }).join("");
+  const abis=abilities.map(a=>
+    '<div class="ability"><div class="n">'+a.name+(a.hidden?'<span class="tag">隱藏特性</span>':'')+
+    (a.en?' <span style="font-size:11px;color:var(--muted);font-family:var(--mono)">'+a.en+'</span>':'')+'</div>'+
+    (a.text?'<div class="d">'+a.text+'</div>':'')+'</div>').join("");
+
+  el.detailPanel.innerHTML=
+    '<div class="d-head">'+
+      '<img class="thumb" src="'+(el.pokeImg.getAttribute("src")||"")+'" alt="">'+
+      '<div class="t"><span class="zh">'+zhName(sp,id)+'</span><span class="en">#'+pad(id)+' · '+enName(sp)+'</span></div>'+
+      '<button class="cry" id="dCry" type="button">🔊 叫聲</button>'+
+    '</div>'+
+    '<div class="chips">'+chips+'</div>'+
+    '<div class="d-grid">'+cell("分類",genus)+cell("身高",(pk.height/10).toFixed(1)+" m")+
+      cell("體重",(pk.weight/10).toFixed(1)+" kg")+cell("捕獲率",sp.capture_rate)+'</div>'+
+    '<div class="d-grid">'+cell("世代",genOf(id))+
+      cell("稀有度",sp.is_mythical?"幻之寶可夢":sp.is_legendary?"傳說寶可夢":"一般")+'</div>'+
+    '<h3 class="d-title">特性 ABILITIES</h3><div class="abilities">'+abis+'</div>'+
+    '<h3 class="d-title">種族值 BASE STATS</h3><div class="stats">'+stats+
+      '<div class="stat total"><span class="sn">總和</span><span class="sv">'+total+
+      '</span><span class="bar"><i data-w="'+Math.min(100,total/720*100)+
+      '" style="background:linear-gradient(90deg,#ffd54a,#ff6b4a)"></i></span></div></div>'+
+    (flavor?'<h3 class="d-title">圖鑑說明 POKÉDEX</h3><p class="flavor">'+flavor+'<span class="src">'+fsrc+'</span></p>':'');
+
+  const cryBtn=$("dCry");
+  if(cryBtn)cryBtn.addEventListener("click",e=>{
+    e.stopPropagation();
+    const urls=cryUrls(id,sp), my=++cryToken;
+    let i=0;
+    const go=()=>{ if(my!==cryToken||i>=urls.length)return;
+      audio.onerror=()=>{if(my===cryToken)go();};
+      audio.src=urls[i++]; try{audio.currentTime=0;}catch(er){}
+      const p=audio.play(); if(p&&p.catch)p.catch(err=>{if(err&&err.name!=="NotAllowedError")go();});
+    };
+    go();
+  });
+  requestAnimationFrame(()=>{el.detailPanel.querySelectorAll(".bar>i").forEach(b=>{b.style.width=b.dataset.w+"%";});});
+}
+
+/* ===== 綁定 ===== */
+el.btnAnswer.addEventListener("click",reveal);
+el.btnDetail.addEventListener("click",toggleDetail);
+el.btnNext.addEventListener("click",nextQuestion);
+el.stage.addEventListener("click",()=>{
+  if(current===null)return;
+  if(mode.sound){species(current).then(sp=>playCry(current,sp,true)).catch(()=>{});return;}
+  if(!revealed&&!el.btnAnswer.disabled)reveal();
+});
+addEventListener("keydown",e=>{
+  if(e.target&&e.target.matches&&e.target.matches("input,textarea"))return;
+  if(e.code==="Space"||e.code==="Enter"){
+    e.preventDefault();
+    if(!revealed&&!el.btnAnswer.disabled)reveal();
+    else if(!el.btnNext.disabled)nextQuestion();
+  }
+  if(e.code==="KeyD"&&revealed)toggleDetail();
+  if(e.code==="KeyR"&&current!==null&&mode.sound)species(current).then(sp=>playCry(current,sp,true)).catch(()=>{});
+});
+
+setMode(mode);
+syncMaster();
+rebuildPool();
+if(pool.length)nextQuestion();
+})();
+</script>
+</body>
+</html>
