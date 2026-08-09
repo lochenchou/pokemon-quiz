@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="寶可夢猜謎">
 <meta name="format-detection" content="telephone=no">
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <title>這是誰？寶可夢剪影猜謎</title>
 <meta name="description" content="寶可夢猜謎：2D 剪影、3D 動畫剪影與叫聲五種模式，可依世代篩選並查看完整圖鑑，資料即時取自 PokéAPI。">
 
@@ -122,16 +123,26 @@ summary .badge.mode{background:var(--gold);color:#1c1401;font-family:var(--body)
   padding:5px 13px;border-radius:999px;backdrop-filter:blur(4px);display:none;white-space:nowrap;
 }
 .tap-hint.show{display:block;}
-.poke-img{
+.poke-wrap{
   position:relative;z-index:2;width:66%;max-width:320px;
-  filter:brightness(0) drop-shadow(0 0 10px rgba(0,0,0,.55));
-  transition:filter .55s ease;animation:float 4.4s ease-in-out infinite;opacity:0;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;transition:opacity .2s ease;
+  animation:float 4.4s ease-in-out infinite;
 }
-.poke-img.ready{opacity:1;}
-.poke-img.hidden{display:none;}
-.poke-img.anim{width:auto;height:54%;max-height:54%;max-width:80%;image-rendering:pixelated;animation:none;}
-.poke-img.revealed{filter:drop-shadow(0 6px 18px rgba(0,0,0,.45));animation:float 4.4s ease-in-out infinite,pop .5s ease;}
-.poke-img.anim.revealed{animation:pop .5s ease;}
+.poke-wrap.ready{opacity:1;}
+.poke-wrap.hidden{display:none;}
+.poke-wrap.anim{width:auto;height:54%;max-width:82%;animation:none;}
+.poke-wrap.revealed{animation:float 4.4s ease-in-out infinite,pop .5s ease;}
+.poke-wrap.anim.revealed{animation:pop .5s ease;}
+.poke-img,.poke-shot{display:block;width:100%;height:auto;}
+.poke-wrap.anim .poke-img,.poke-wrap.anim .poke-shot{width:auto;height:100%;max-height:100%;image-rendering:pixelated;}
+/* 剪影狀態：唯一有 filter 的元素 */
+.poke-img{
+  -webkit-filter:brightness(0) drop-shadow(0 0 10px rgba(0,0,0,.55));
+  filter:brightness(0) drop-shadow(0 0 10px rgba(0,0,0,.55));
+}
+/* 揭曉狀態：刻意完全不宣告 filter，避免 WebKit 的合成圖層殘影 */
+.poke-shot{opacity:1;}
 @keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-9px);}}
 @keyframes pop{0%{transform:scale(.93);}58%{transform:scale(1.05);}100%{transform:scale(1);}}
 .stage-state{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;padding:26px;font-size:13px;color:var(--muted);line-height:1.6;background:rgba(10,14,33,.55);}
@@ -262,7 +273,7 @@ body.env-tablet .stat.total,body.env-desktop .stat.total{grid-column:1/-1;}
         </svg>
         <div class="glow"></div>
         <div class="dex-readout" id="dexReadout">#????</div>
-        <img class="poke-img" id="pokeImg" alt="寶可夢剪影" decoding="async">
+        <div class="poke-wrap" id="pokeWrap"><img class="poke-img" id="pokeImg" alt="寶可夢剪影" decoding="async"></div>
         <div class="tap-hint" id="tapHint"></div>
         <div class="stage-state" id="stageState"></div>
       </div>
@@ -286,7 +297,7 @@ body.env-tablet .stat.total,body.env-desktop .stat.total{grid-column:1/-1;}
 
   <footer>
     圖鑑資料與圖片來源：<a href="https://pokeapi.co/" target="_blank" rel="noopener">PokéAPI</a><br>
-    <span class="env-tag" id="envTag">—</span>
+    <span class="env-tag" id="envTag">—</span> · <span class="env-tag">v3.1</span>
   </footer>
 </div>
 
@@ -412,7 +423,7 @@ const el={
   modes:$("modes"),modeList:$("modeList"),modeBadge:$("modeBadge"),modeHint:$("modeHint"),
   hudCount:$("hudCount"),hudPool:$("hudPool"),
   stage:$("stage"),stageState:$("stageState"),dexReadout:$("dexReadout"),
-  pokeImg:$("pokeImg"),tapHint:$("tapHint"),
+  pokeWrap:$("pokeWrap"),pokeImg:$("pokeImg"),tapHint:$("tapHint"),
   answerPanel:$("answerPanel"),ansId:$("ansId"),ansEn:$("ansEn"),ansZh:$("ansZh"),
   btnAnswer:$("btnAnswer"),btnDetail:$("btnDetail"),btnNext:$("btnNext"),
   detailPanel:$("detailPanel"),envTag:$("envTag")
@@ -503,7 +514,7 @@ function rebuildPool(){
   queued=null;
   if(pool.length===0){
     current=null; el.btnAnswer.disabled=true;
-    el.pokeImg.classList.remove("ready","revealed"); el.pokeImg.removeAttribute("src");
+    el.pokeWrap.classList.remove("ready","revealed"); paintStage(null,false);
     el.dexReadout.textContent="#????"; closeDetail();
     el.answerPanel.classList.remove("show"); hideTap();
     showState("請至少選擇一個世代");
@@ -608,6 +619,25 @@ function defaultHint(){
 /* ===== 遊戲流程 ===== */
 let current=null,last=null,queued=null,revealed=false,count=0,token=0;
 
+/* 剪影 <-> 彩色不是改 filter，而是整顆 <img> 換掉。
+   彩色那顆是全新元素、從頭到尾沒套過 filter，WebKit 沒有殘影可卡。 */
+function paintStage(src,lit){
+  const img=document.createElement("img");
+  img.className=lit?"poke-shot":"poke-img";
+  img.alt=lit?"寶可夢":"寶可夢剪影";
+  img.decoding="async";
+  if(src)img.src=src;
+  el.pokeWrap.replaceChild(img,el.pokeImg);
+  el.pokeImg=img;
+  el.pokeWrap.classList.toggle("revealed",!!lit);
+}
+function setSilhouette(on){
+  const src=el.pokeImg.getAttribute("src");
+  const isLit=el.pokeImg.className==="poke-shot";
+  if(isLit===!on)return;
+  paintStage(src,!on);
+}
+
 function showState(html){el.stageState.innerHTML=html;el.stageState.classList.add("show");}
 function hideState(){el.stageState.classList.remove("show");}
 
@@ -636,18 +666,19 @@ function prefetch(){
 /* 依模式重新呈現目前這一題（不換寶可夢） */
 function applyMode(){
   el.stage.classList.toggle("audio-only",mode.art==="none");
-  el.pokeImg.classList.toggle("anim",mode.art==="anim");
+  el.pokeWrap.classList.toggle("anim",mode.art==="anim");
   if(current===null)return;
   const id=current;
   if(mode.art==="none"&&!revealed){
-    el.pokeImg.classList.add("hidden");
-    el.pokeImg.classList.remove("ready");
+    el.pokeWrap.classList.add("hidden");
+    el.pokeWrap.classList.remove("ready");
   }else{
-    el.pokeImg.classList.remove("hidden");
+    el.pokeWrap.classList.remove("hidden");
     const urls=(mode.art==="none"&&revealed)?artUrls(id):urlsFor(id);
     loadImg(urls).then(src=>{
       if(current!==id)return;
-      el.pokeImg.src=src; el.pokeImg.classList.add("ready");
+      paintStage(src,revealed);
+      el.pokeWrap.classList.add("ready");
     }).catch(()=>{});
   }
   defaultHint();
@@ -663,12 +694,13 @@ async function nextQuestion(){
   el.answerPanel.classList.remove("show");
   closeDetail(); el.btnDetail.classList.remove("show");
   el.btnAnswer.disabled=true;
-  el.pokeImg.classList.remove("ready","revealed");
+  el.pokeWrap.classList.remove("ready","revealed");
+  paintStage(null,false);
   el.dexReadout.textContent="#????";
   hideTap();
   el.stage.classList.toggle("audio-only",mode.art==="none");
-  el.pokeImg.classList.toggle("anim",mode.art==="anim");
-  el.pokeImg.classList.toggle("hidden",mode.art==="none");
+  el.pokeWrap.classList.toggle("anim",mode.art==="anim");
+  el.pokeWrap.classList.toggle("hidden",mode.art==="none");
   showState('<div class="spin"></div>');
 
   try{
@@ -677,7 +709,7 @@ async function nextQuestion(){
     const res=await Promise.all(jobs);
     if(my!==token)return;
     const sp=res[0];
-    if(mode.art!=="none"){el.pokeImg.src=res[1];el.pokeImg.classList.add("ready");}
+    if(mode.art!=="none"){paintStage(res[1],false);el.pokeWrap.classList.add("ready");}
     hideState();
     el.btnAnswer.disabled=false;
     count++; el.hudCount.textContent=count;
@@ -702,15 +734,15 @@ async function reveal(){
     el.ansZh.textContent=zhName(sp,id);
     el.dexReadout.textContent="#"+pad(id);
     if(mode.art==="none"){
-      el.pokeImg.classList.remove("hidden","anim");
+      el.pokeWrap.classList.remove("hidden","anim");
       el.stage.classList.remove("audio-only");
       loadImg(artUrls(id)).then(src=>{
         if(current!==id)return;
-        el.pokeImg.src=src;
-        el.pokeImg.classList.add("ready","revealed");
+        paintStage(src,true);
+        el.pokeWrap.classList.add("ready");
       }).catch(()=>{});
     }else{
-      el.pokeImg.classList.add("revealed");
+      paintStage(el.pokeImg.getAttribute("src"),true);
     }
     el.answerPanel.classList.add("show");
     el.btnAnswer.disabled=true;
