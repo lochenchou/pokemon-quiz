@@ -55,6 +55,13 @@ h1{font-family:var(--pixel);font-size:clamp(14px,4.4vw,19px);line-height:1.65;ma
 .hud{margin-top:9px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;}
 .hud span{background:rgba(20,26,56,.75);border:1px solid var(--line);padding:4px 10px;border-radius:999px;color:var(--cyan);}
 .hud span b{color:var(--text);font-weight:700;}
+.hud-btn{
+  font-family:var(--mono);font-size:11px;font-weight:700;cursor:pointer;
+  background:transparent;color:var(--coral);border:1px solid var(--coral);
+  padding:4px 12px;border-radius:999px;touch-action:manipulation;
+}
+.hud-btn:active{background:var(--coral);color:#1c0a05;}
+.hud-btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
 
 /* control panels */
 .controls{display:flex;flex-direction:column;gap:12px;}
@@ -66,6 +73,17 @@ details[open]>summary .chev{transform:rotate(180deg);}
 summary .badge{margin-left:auto;font-family:var(--mono);font-size:11px;font-weight:700;color:#04211c;background:var(--cyan);padding:3px 9px;border-radius:999px;white-space:nowrap;}
 summary .badge.mode{background:var(--gold);color:#1c1401;font-family:var(--body);}
 .pnl-body{padding:4px 11px 12px;border-top:1px solid var(--line);}
+.modepnl{padding:12px 13px 11px;}
+.modehead{font-weight:600;font-size:14px;margin-bottom:10px;}
+.segbar{display:flex;gap:6px;background:#0f1430;border:1px solid var(--line);border-radius:12px;padding:5px;}
+.seg{
+  flex:1;border:none;background:transparent;color:var(--muted);
+  font-family:var(--body);font-size:13px;font-weight:600;
+  padding:11px 4px;border-radius:8px;cursor:pointer;white-space:nowrap;
+  transition:background .18s ease,color .18s ease;touch-action:manipulation;
+}
+.seg[aria-pressed="true"]{background:var(--gold);color:#1c1401;}
+.seg:focus-visible{outline:3px solid var(--cyan);outline-offset:2px;}
 .hint{font-size:11.5px;color:var(--muted);padding:9px 7px 2px;line-height:1.65;}
 
 .opt{display:flex;align-items:flex-start;gap:11px;padding:9px 7px;border-radius:var(--r-sm);}
@@ -112,6 +130,21 @@ summary .badge.mode{background:var(--gold);color:#1c1401;font-family:var(--body)
 .stage.audio-only .ball .ball-bottom{fill:#f1f3fb;}
 .stage.audio-only .ball .ball-btn{fill:#f1f3fb;}
 .stage.audio-only.pulsing .ball{animation:bob 3.6s ease-in-out infinite,thump .6s ease;}
+.ball g{transform-box:view-box;transform-origin:50% 50%;}
+.stage.opening .ball{animation:none;}
+.stage.opening .b-top{animation:openTop .62s cubic-bezier(.32,.9,.3,1) forwards;}
+.stage.opening .b-bottom{animation:openBottom .62s cubic-bezier(.32,.9,.3,1) forwards;}
+.stage.opening .b-mid{animation:openMid .3s ease forwards;}
+@keyframes openTop{0%{transform:translateY(0);}22%{transform:translateY(7px);}100%{transform:translateY(-118px);opacity:0;}}
+@keyframes openBottom{0%{transform:translateY(0);}22%{transform:translateY(-7px);}100%{transform:translateY(118px);opacity:0;}}
+@keyframes openMid{to{opacity:0;transform:scale(.5);}}
+.flash{
+  position:absolute;z-index:3;width:22%;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,#fff 0%,var(--gold) 45%,rgba(255,213,74,0) 70%);
+  opacity:0;pointer-events:none;
+}
+.flash.go{animation:burst .55s ease-out;}
+@keyframes burst{0%{opacity:0;transform:scale(.2);}25%{opacity:1;}100%{opacity:0;transform:scale(5);}}
 @keyframes spin{to{transform:rotate(360deg);}}
 @keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(-11px);}}
 @keyframes thump{0%{filter:none;}32%{filter:drop-shadow(0 0 28px var(--gold)) brightness(1.2);}100%{filter:none;}}
@@ -150,6 +183,34 @@ summary .badge.mode{background:var(--gold);color:#1c1401;font-family:var(--body)
 .spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--cyan);animation:rot .8s linear infinite;}
 @keyframes rot{to{transform:rotate(360deg);}}
 
+/* clue strip（純叫聲模式的提示） */
+.clue-strip{
+  display:none;background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--r-md);padding:11px 14px;gap:9px;
+  flex-direction:column;
+}
+.clue-strip.show{display:flex;animation:slidein .3s ease;}
+.clue-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.clue-row .lb{font-size:11px;color:var(--muted);letter-spacing:.8px;min-width:34px;}
+.clue-row .vl{font-size:13px;font-weight:600;}
+.clue-row .vl.mono{font-family:var(--mono);}
+
+/* mark row */
+.mark-row{display:none;gap:9px;}
+.mark-row.show{display:flex;animation:slidein .3s ease;}
+.mark{
+  flex:1;border-radius:var(--r-md);padding:13px 8px;cursor:pointer;
+  font-family:var(--body);font-size:14.5px;font-weight:700;
+  background:var(--panel-2);border:1px solid var(--line);touch-action:manipulation;
+  transition:transform .08s ease,background .15s ease,color .15s ease;
+}
+.mark:active{transform:scale(.97);}
+.mark:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+.mark.ok{color:var(--cyan);}
+.mark.no{color:var(--coral);}
+.mark.ok.hit{background:var(--cyan);color:#04211c;border-color:var(--cyan);}
+.mark.no.hit{background:var(--coral);color:#1c0a05;border-color:var(--coral);}
+
 /* answer */
 .answer-panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:6px 15px;display:none;flex-direction:column;}
 .answer-panel.show{display:flex;animation:slidein .35s ease;}
@@ -162,7 +223,8 @@ summary .badge.mode{background:var(--gold);color:#1c1401;font-family:var(--body)
 .arow .v.zh{font-size:19px;letter-spacing:1px;}
 
 /* buttons */
-.btn-row{display:flex;gap:9px;position:sticky;bottom:0;z-index:6;padding-bottom:2px;}
+.btn-row{display:flex;gap:9px;position:sticky;bottom:0;z-index:6;padding:10px 0 4px;
+  background:linear-gradient(to top,#0a0e21 58%,rgba(10,14,33,0));}
 .btn{flex:1;border:none;border-radius:var(--r-md);padding:15px 8px;font-family:var(--body);font-weight:700;font-size:14.5px;cursor:pointer;transition:transform .08s ease,opacity .15s ease;box-shadow:0 6px 20px rgba(5,7,20,.55);touch-action:manipulation;}
 .btn:active{transform:scale(.97);}
 .btn:disabled{opacity:.35;cursor:not-allowed;transform:none;}
@@ -213,7 +275,7 @@ body.env-tablet,body.env-desktop{--app-w:940px;--stage-cap:460px;}
 body.env-tablet .controls,body.env-desktop .controls{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;}
 body.env-tablet .main-grid,body.env-desktop .main-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:20px;align-items:start;}
 body.env-tablet .side-col,body.env-desktop .side-col{position:sticky;top:14px;}
-body.env-tablet .btn-row,body.env-desktop .btn-row{position:static;}
+body.env-tablet .btn-row,body.env-desktop .btn-row{position:static;background:none;padding:0;}
 body.env-tablet h1,body.env-desktop h1{font-size:24px;}
 body.env-tablet .subtitle,body.env-desktop .subtitle{font-size:14px;}
 body.env-tablet .btn,body.env-desktop .btn{font-size:16px;padding:17px 10px;}
@@ -233,8 +295,10 @@ body.env-tablet .stat.total,body.env-desktop .stat.total{grid-column:1/-1;}
     <h1>WHO'S THAT<br>POKÉMON?</h1>
     <div class="subtitle">寶可夢猜謎 · 資料即時取自 PokéAPI</div>
     <div class="hud">
-      <span>已挑戰 <b id="hudCount">0</b> 題</span>
-      <span>題庫 <b id="hudPool">0</b> 隻</span>
+      <span>答對 <b id="hudScore">0 / 0</b></span>
+      <span>本輪 <b id="hudRound">0 / 0</b></span>
+      <span>題庫 <b id="hudPool">0</b></span>
+      <button type="button" class="hud-btn" id="btnReset">Reset</button>
     </div>
   </header>
 
@@ -251,26 +315,32 @@ body.env-tablet .stat.total,body.env-desktop .stat.total{grid-column:1/-1;}
       </div>
     </details>
 
-    <details class="pnl" id="modes">
-      <summary><span>🎧 猜謎模式</span><span class="badge mode" id="modeBadge">2D 剪影</span><span class="chev">▾</span></summary>
-      <div class="pnl-body">
-        <div id="modeList"></div>
-        <p class="hint" id="modeHint"></p>
-      </div>
-    </details>
+    <div class="pnl modepnl">
+      <div class="modehead">🎧 猜謎模式</div>
+      <div class="segbar" id="modeBar" role="group" aria-label="猜謎模式"></div>
+      <p class="hint" id="modeHint"></p>
+    </div>
   </div>
 
   <div class="main-grid">
     <div class="stage-col">
       <div class="stage" id="stage">
         <svg class="ball" viewBox="0 0 200 200" aria-hidden="true">
-          <path class="ball-top" d="M100 12a88 88 0 0 1 88 88H12a88 88 0 0 1 88-88z"/>
-          <path class="ball-bottom" d="M12 100h176a88 88 0 0 1-176 0z"/>
-          <circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="7"/>
-          <path d="M12 100h50M138 100h50" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>
-          <circle class="ball-btn" cx="100" cy="100" r="30" stroke="currentColor" stroke-width="9"/>
-          <circle cx="100" cy="100" r="13" fill="none" stroke="currentColor" stroke-width="6"/>
+          <g class="b-top">
+            <path class="ball-top" d="M100 12a88 88 0 0 1 88 88H12a88 88 0 0 1 88-88z"/>
+            <path d="M12 100a88 88 0 0 1 176 0" fill="none" stroke="currentColor" stroke-width="7"/>
+          </g>
+          <g class="b-bottom">
+            <path class="ball-bottom" d="M12 100h176a88 88 0 0 1-176 0z"/>
+            <path d="M188 100a88 88 0 0 1-176 0" fill="none" stroke="currentColor" stroke-width="7"/>
+          </g>
+          <g class="b-mid">
+            <path d="M12 100h50M138 100h50" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>
+            <circle class="ball-btn" cx="100" cy="100" r="30" stroke="currentColor" stroke-width="9"/>
+            <circle cx="100" cy="100" r="13" fill="none" stroke="currentColor" stroke-width="6"/>
+          </g>
         </svg>
+        <div class="flash" id="flash"></div>
         <div class="glow"></div>
         <div class="dex-readout" id="dexReadout">#????</div>
         <div class="poke-wrap" id="pokeWrap"><img class="poke-img" id="pokeImg" alt="寶可夢剪影" decoding="async"></div>
@@ -280,15 +350,20 @@ body.env-tablet .stat.total,body.env-desktop .stat.total{grid-column:1/-1;}
     </div>
 
     <div class="side-col">
+      <div class="clue-strip" id="clueStrip"></div>
       <div class="answer-panel" id="answerPanel">
         <div class="arow"><span class="k">全國圖鑑編號</span><span class="v mono" id="ansId">#0000</span></div>
         <div class="arow"><span class="k">英文名稱</span><span class="v" id="ansEn">—</span></div>
         <div class="arow"><span class="k">中文名稱</span><span class="v zh" id="ansZh">—</span></div>
       </div>
+      <div class="mark-row" id="markRow">
+        <button type="button" class="mark ok" id="markOk">✓ 猜對了</button>
+        <button type="button" class="mark no" id="markNo">✗ 沒猜到</button>
+      </div>
       <div class="btn-row">
-        <button class="btn btn-answer" id="btnAnswer" disabled>解答 / Answer</button>
+        <button class="btn btn-answer" id="btnAnswer" disabled>Answer</button>
         <button class="btn btn-detail" id="btnDetail">詳細資料</button>
-        <button class="btn btn-next" id="btnNext">下一題</button>
+        <button class="btn btn-next" id="btnNext">Next</button>
       </div>
     </div>
   </div>
@@ -297,7 +372,7 @@ body.env-tablet .stat.total,body.env-desktop .stat.total{grid-column:1/-1;}
 
   <footer>
     圖鑑資料與圖片來源：<a href="https://pokeapi.co/" target="_blank" rel="noopener">PokéAPI</a><br>
-    <span class="env-tag" id="envTag">—</span> · <span class="env-tag">v3.1</span>
+    <span class="env-tag" id="envTag">—</span> · <span class="env-tag">v3.3</span>
   </footer>
 </div>
 
@@ -392,12 +467,12 @@ const GENERATIONS=[
 
 /* 五種猜謎模式 */
 const MODES=[
-  {id:1,label:"2D 剪影",       art:"art",  sound:false, sub:"官方美術圖去色成剪影，最經典的玩法。"},
-  {id:2,label:"純叫聲",         art:"none", sound:true,  sub:"畫面只有寶貝球，點一下重新播放叫聲。"},
-  {id:3,label:"2D 剪影 ＋ 叫聲", art:"art",  sound:true,  sub:"剪影配叫聲，點剪影可重新播放。"},
-  {id:4,label:"3D 動畫剪影",     art:"anim", sound:false, sub:"會動的剪影，靠動作和輪廓猜。"},
-  {id:5,label:"3D 動畫剪影 ＋ 叫聲",art:"anim",sound:true, sub:"動畫加叫聲，點剪影可重新播放。"}
+  {id:1,label:"2D ＋ 叫聲",  art:"art",  sound:true, sub:"官方美術圖去色成剪影，搭配叫聲。"},
+  {id:2,label:"3D ＋ 叫聲",  art:"anim", sound:true, sub:"會動的剪影，靠動作、輪廓和叫聲猜。"},
+  {id:3,label:"純叫聲",      art:"none", sound:true, sub:"畫面只有寶貝球，全靠耳朵猜。"}
 ];
+/* 舊版 1~5 的設定值對應到新的三種模式 */
+const MODE_MIGRATE={1:1,2:3,3:1,4:2,5:2};
 
 const TYPES={
   normal:["一般","#a8a77a"],fire:["火","#ee8130"],water:["水","#6390f0"],
@@ -420,8 +495,9 @@ const K_GEN="pokeQuiz.gens", K_MODE="pokeQuiz.mode";
 const $=id=>document.getElementById(id);
 const el={
   filters:$("filters"),genList:$("genList"),genAll:$("genAll"),poolBadge:$("poolBadge"),
-  modes:$("modes"),modeList:$("modeList"),modeBadge:$("modeBadge"),modeHint:$("modeHint"),
-  hudCount:$("hudCount"),hudPool:$("hudPool"),
+  modeBar:$("modeBar"),modeHint:$("modeHint"),
+  hudScore:$("hudScore"),hudRound:$("hudRound"),hudPool:$("hudPool"),btnReset:$("btnReset"),
+  clueStrip:$("clueStrip"),markRow:$("markRow"),markOk:$("markOk"),markNo:$("markNo"),flash:$("flash"),
   stage:$("stage"),stageState:$("stageState"),dexReadout:$("dexReadout"),
   pokeWrap:$("pokeWrap"),pokeImg:$("pokeImg"),tapHint:$("tapHint"),
   answerPanel:$("answerPanel"),ansId:$("ansId"),ansEn:$("ansEn"),ansZh:$("ansZh"),
@@ -451,28 +527,36 @@ addEventListener("orientationchange",()=>setTimeout(applyEnv,250));
 
 /* ===== 模式 ===== */
 let mode=MODES[0];
+/* 新格式存成 "v3:<id>"；純數字視為舊版設定，套用一次轉換表 */
 function readMode(){
-  try{const v=+localStorage.getItem(K_MODE);const m=MODES.find(m=>m.id===v);if(m)return m;}catch(e){}
+  try{
+    const raw=localStorage.getItem(K_MODE);
+    if(raw){
+      const v=/^v3:/.test(raw)?+raw.slice(3):(MODE_MIGRATE[+raw]||+raw);
+      const m=MODES.find(m=>m.id===v);
+      if(m)return m;
+    }
+  }catch(e){}
   return MODES[0];
 }
 mode=readMode();
 MODES.forEach(m=>{
-  const row=document.createElement("div");
-  row.className="opt";
-  row.innerHTML='<input type="radio" name="mode" id="mode-'+m.id+'"'+(m.id===mode.id?" checked":"")+'>'+
-    '<label for="mode-'+m.id+'"><span><span class="num">'+m.id+'.</span> '+m.label+'</span>'+
-    '<span class="sub">'+m.sub+'</span></label>';
-  el.modeList.appendChild(row);
-  row.querySelector("input").addEventListener("change",()=>setMode(m));
+  const btn=document.createElement("button");
+  btn.type="button"; btn.className="seg"; btn.id="mode-"+m.id;
+  btn.textContent=m.label;
+  btn.setAttribute("aria-pressed",m.id===mode.id?"true":"false");
+  btn.addEventListener("click",()=>setMode(m));
+  el.modeBar.appendChild(btn);
 });
 function setMode(m){
   mode=m;
-  try{localStorage.setItem(K_MODE,m.id);}catch(e){}
-  el.modeBadge.textContent=m.label;
-  el.modeHint.innerHTML=m.art==="anim"
-    ? "動畫來自 Showdown 動態圖：第六世代之後由 3D 模型算圖，第一～五世代是像素動畫；少數最新的寶可夢還沒有動畫，會自動改用靜態圖。"
-    : (m.sound?"叫聲為 <code>.ogg</code>，舊版 Safari（iOS 18.3 以下）不支援時會自動改用 Showdown 的 mp3。行動裝置第一次播放需要先點過畫面。":"");
-  el.modeHint.style.display=el.modeHint.innerHTML?"":"none";
+  try{localStorage.setItem(K_MODE,"v3:"+m.id);}catch(e){}
+  MODES.forEach(x=>{
+    const b=$("mode-"+x.id);
+    if(b)b.setAttribute("aria-pressed",x.id===m.id?"true":"false");
+  });
+  el.modeHint.textContent=m.sub+(m.art==="anim"
+    ? "（第六世代後為 3D 模型算圖，第一～五世代為像素動畫；#1022 之後尚無動畫，會自動改用靜態圖）":"");
   applyMode();
 }
 
@@ -504,12 +588,23 @@ function syncMaster(){
   const all=b.every(Boolean),none=b.every(v=>!v);
   el.genAll.checked=all; el.genAll.indeterminate=!all&&!none;
 }
-let pool=[];
+let pool=[],queue=[],roundSeen=0;
+function shuffleQueue(){
+  queue=pool.slice();
+  for(let i=queue.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;const t=queue[i];queue[i]=queue[j];queue[j]=t;}
+  roundSeen=0;
+}
+function updateHud(){
+  el.hudScore.textContent=correct+" / "+count;
+  el.hudRound.textContent=Math.min(roundSeen,pool.length)+" / "+pool.length;
+  el.hudPool.textContent=pool.length;
+}
 function rebuildPool(){
   pool=[];
   GENERATIONS.forEach(g=>{if($("gen-"+g.id).checked)for(let i=g.range[0];i<=g.range[1];i++)pool.push(i);});
   el.poolBadge.textContent=pool.length+" 隻";
-  el.hudPool.textContent=pool.length;
+  shuffleQueue();
+  updateHud();
   el.btnNext.disabled=pool.length===0;
   queued=null;
   if(pool.length===0){
@@ -517,6 +612,7 @@ function rebuildPool(){
     el.pokeWrap.classList.remove("ready","revealed"); paintStage(null,false);
     el.dexReadout.textContent="#????"; closeDetail();
     el.answerPanel.classList.remove("show"); hideTap();
+    el.markRow.classList.remove("show"); el.clueStrip.classList.remove("show");
     showState("請至少選擇一個世代");
   }
 }
@@ -617,7 +713,7 @@ function defaultHint(){
 }
 
 /* ===== 遊戲流程 ===== */
-let current=null,last=null,queued=null,revealed=false,count=0,token=0;
+let current=null,last=null,queued=null,revealed=false,count=0,correct=0,marked=false,token=0;
 
 /* 剪影 <-> 彩色不是改 filter，而是整顆 <img> 換掉。
    彩色那顆是全新元素、從頭到尾沒套過 filter，WebKit 沒有殘影可卡。 */
@@ -638,14 +734,24 @@ function setSilhouette(on){
   paintStage(src,!on);
 }
 
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function burst(){
+  el.flash.classList.remove("go");
+  void el.flash.offsetWidth;
+  el.flash.classList.add("go");
+  setTimeout(()=>el.flash.classList.remove("go"),650);
+}
 function showState(html){el.stageState.innerHTML=html;el.stageState.classList.add("show");}
 function hideState(){el.stageState.classList.remove("show");}
 
+/* 洗牌佇列：一輪之內每隻只會出現一次，跑完才重洗 */
 function drawId(){
   if(!pool.length)return null;
-  if(pool.length===1)return pool[0];
-  let id; do{id=pool[(Math.random()*pool.length)|0];}while(id===last);
-  return id;
+  if(!queue.length)shuffleQueue();
+  if(queue.length>1&&queue[queue.length-1]===last){
+    queue.unshift(queue.pop());          /* 換輪交界處避免連著重複 */
+  }
+  return queue.pop();
 }
 function loadImg(urls){
   return new Promise((resolve,reject)=>{
@@ -682,16 +788,21 @@ function applyMode(){
     }).catch(()=>{});
   }
   defaultHint();
+  if(mode.art==="none")showClue(current);else clearClue();
 }
 
 async function nextQuestion(){
-  const id=(queued!==null&&queued!==last)?queued:drawId();
+  const id=(queued!==null)?queued:drawId();
   if(id===null)return;
   queued=null;
   const my=++token;
   last=id; current=id; revealed=false;
 
   el.answerPanel.classList.remove("show");
+  el.markRow.classList.remove("show"); marked=false;
+  el.markOk.classList.remove("hit"); el.markNo.classList.remove("hit");
+  clearClue();
+  el.stage.classList.remove("opening");
   closeDetail(); el.btnDetail.classList.remove("show");
   el.btnAnswer.disabled=true;
   el.pokeWrap.classList.remove("ready","revealed");
@@ -712,8 +823,9 @@ async function nextQuestion(){
     if(mode.art!=="none"){paintStage(res[1],false);el.pokeWrap.classList.add("ready");}
     hideState();
     el.btnAnswer.disabled=false;
-    count++; el.hudCount.textContent=count;
+    count++; roundSeen++; updateHud();
     defaultHint();
+    showClue(id);
     if(mode.sound)playCry(id,sp,audioUnlocked);
     setTimeout(prefetch,450);
   }catch(err){
@@ -734,17 +846,20 @@ async function reveal(){
     el.ansZh.textContent=zhName(sp,id);
     el.dexReadout.textContent="#"+pad(id);
     if(mode.art==="none"){
+      el.stage.classList.add("opening");              /* 寶貝球打開 */
       el.pokeWrap.classList.remove("hidden","anim");
-      el.stage.classList.remove("audio-only");
-      loadImg(artUrls(id)).then(src=>{
+      Promise.all([loadImg(artUrls(id)),wait(430)]).then(r=>{
         if(current!==id)return;
-        paintStage(src,true);
+        el.stage.classList.remove("audio-only","opening");
+        paintStage(r[0],true);
         el.pokeWrap.classList.add("ready");
-      }).catch(()=>{});
+        burst();
+      }).catch(()=>{el.stage.classList.remove("opening");});
     }else{
       paintStage(el.pokeImg.getAttribute("src"),true);
     }
     el.answerPanel.classList.add("show");
+    el.markRow.classList.add("show");
     el.btnAnswer.disabled=true;
     el.btnDetail.classList.add("show");
     defaultHint();
@@ -752,6 +867,43 @@ async function reveal(){
     revealed=false;
     showState("讀取解答失敗，請確認網路後再試一次。");
   }
+}
+
+/* ===== 純叫聲模式的線索 ===== */
+function clearClue(){el.clueStrip.classList.remove("show");el.clueStrip.innerHTML="";}
+async function showClue(id){
+  if(mode.art!=="none"){clearClue();return;}
+  try{
+    const [sp,pk]=await Promise.all([species(id),pokemon(id)]);
+    if(current!==id||mode.art!=="none")return;
+    const chips=pk.types.map(t=>{const d=TYPES[t.type.name]||[t.type.name,"#7a86b8"];
+      return '<span class="chip" style="background:'+d[1]+'">'+d[0]+'</span>';}).join("");
+    el.clueStrip.innerHTML=
+      '<div class="clue-row"><span class="lb">屬性</span>'+chips+'</div>'+
+      '<div class="clue-row"><span class="lb">世代</span><span class="vl">'+genOf(id)+'</span></div>'+
+      '<div class="clue-row"><span class="lb">體型</span><span class="vl mono">'+
+        (pk.height/10).toFixed(1)+' m ／ '+(pk.weight/10).toFixed(1)+' kg</span></div>'+
+      '<div class="clue-row"><span class="lb">稀有</span><span class="vl">'+
+        (sp.is_mythical?"幻之寶可夢":sp.is_legendary?"傳說寶可夢":"一般寶可夢")+'</span></div>';
+    el.clueStrip.classList.add("show");
+  }catch(e){clearClue();}
+}
+
+/* ===== 計分 ===== */
+function mark(ok){
+  if(marked||!revealed)return;
+  marked=true;
+  if(ok)correct++;
+  (ok?el.markOk:el.markNo).classList.add("hit");
+  updateHud();
+  setTimeout(()=>{
+    el.markOk.classList.remove("hit"); el.markNo.classList.remove("hit");
+    if(pool.length)nextQuestion();
+  },420);
+}
+function resetScore(){
+  count=0; correct=0; shuffleQueue(); queued=null; updateHud();
+  if(pool.length)nextQuestion();
 }
 
 /* ===== 詳細資料 ===== */
@@ -843,6 +995,9 @@ function render(id,sp,pk,abilities){
 
 /* ===== 綁定 ===== */
 el.btnAnswer.addEventListener("click",reveal);
+el.markOk.addEventListener("click",()=>mark(true));
+el.markNo.addEventListener("click",()=>mark(false));
+el.btnReset.addEventListener("click",resetScore);
 el.btnDetail.addEventListener("click",toggleDetail);
 el.btnNext.addEventListener("click",nextQuestion);
 el.stage.addEventListener("click",()=>{
@@ -858,6 +1013,8 @@ addEventListener("keydown",e=>{
     else if(!el.btnNext.disabled)nextQuestion();
   }
   if(e.code==="KeyD"&&revealed)toggleDetail();
+  if(e.code==="Digit1"&&revealed)mark(true);
+  if(e.code==="Digit2"&&revealed)mark(false);
   if(e.code==="KeyR"&&current!==null&&mode.sound)species(current).then(sp=>playCry(current,sp,true)).catch(()=>{});
 });
 
