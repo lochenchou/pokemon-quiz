@@ -372,7 +372,7 @@ body.env-tablet .stat.total,body.env-desktop .stat.total{grid-column:1/-1;}
 
   <footer>
     圖鑑資料與圖片來源：<a href="https://pokeapi.co/" target="_blank" rel="noopener">PokéAPI</a><br>
-    <span class="env-tag" id="envTag">—</span> · <span class="env-tag">v3.3</span>
+    <span class="env-tag" id="envTag">—</span> · <span class="env-tag">v3.4</span>
   </footer>
 </div>
 
@@ -467,9 +467,9 @@ const GENERATIONS=[
 
 /* 五種猜謎模式 */
 const MODES=[
-  {id:1,label:"2D ＋ 叫聲",  art:"art",  sound:true, sub:"官方美術圖去色成剪影，搭配叫聲。"},
-  {id:2,label:"3D ＋ 叫聲",  art:"anim", sound:true, sub:"會動的剪影，靠動作、輪廓和叫聲猜。"},
-  {id:3,label:"純叫聲",      art:"none", sound:true, sub:"畫面只有寶貝球，全靠耳朵猜。"}
+  {id:1,label:"靜態",   art:"art",  sound:true, sub:"官方美術圖去色成剪影。"},
+  {id:2,label:"動態",   art:"anim", sound:true, sub:"會動的剪影，靠動作和輪廓猜。"},
+  {id:3,label:"純叫聲", art:"none", sound:true, sub:"畫面只有寶貝球，全靠耳朵猜。"}
 ];
 /* 舊版 1~5 的設定值對應到新的三種模式 */
 const MODE_MIGRATE={1:1,2:3,3:1,4:2,5:2};
@@ -555,8 +555,7 @@ function setMode(m){
     const b=$("mode-"+x.id);
     if(b)b.setAttribute("aria-pressed",x.id===m.id?"true":"false");
   });
-  el.modeHint.textContent=m.sub+(m.art==="anim"
-    ? "（第六世代後為 3D 模型算圖，第一～五世代為像素動畫；#1022 之後尚無動畫，會自動改用靜態圖）":"");
+  el.modeHint.textContent=m.sub;
   applyMode();
 }
 
